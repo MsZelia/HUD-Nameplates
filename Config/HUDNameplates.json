@@ -78,6 +78,15 @@
 			"useHostileColor": true,
 			"hostileColor": "0xcc0000",
 			
+			// custom color for friends
+			"useFriendColor": true,
+			"friendColor": "0x33ff33",
+			
+			// custom color for text chat users
+			"useTextChatColor": true,
+			"textChatColor": "0x167faf",
+			"textChatClanColor": "0xceb1e2",
+			
 			// custom color for teammates, if disabled it will use publicTeamTypeColors
 			"useTeamColor": false,
 			"teamColor": "0xf5cb5b",
@@ -133,5 +142,12 @@
 		"showLevel": true,
 		// show/hide pet nameplate background, similar to public team leader style for players
 		"showBackground": false,
+		// show pet's health bar only when their HP is below specified percentage value
+		"showHealthBarOnlyBelowHP": 0,
+		// show/hide pet health bar, only used if "showHealthBarOnlyBelowHP": 0
+		"showHealthBar": true,
+		
+		// set custom color for pet name
+		"textColor": "0xf5cb5b",
 	}
 }
