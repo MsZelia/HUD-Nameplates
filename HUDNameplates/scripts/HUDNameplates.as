@@ -75,6 +75,8 @@ package
       
       private static const HUDTOOLS_MENU_PETS_BACKGROUND:String = MOD_NAME + "_PETS_BACKGROUND";
       
+      private static const HUDTOOLS_MENU_PETS_HEALTH_BAR:String = MOD_NAME + "_PETS_HEALTH_BAR";
+      
       private static const HUDTOOLS_MENU_TEAM:String = MOD_NAME + "_TEAM";
       
       private static const HUDTOOLS_MENU_TEAM_ENABLED:String = MOD_NAME + "_TEAM_ENABLED";
@@ -153,9 +155,9 @@ package
       
       private var ClonedNames:Array = [];
       
-      private var HUDMenu:Class;
-      
       private var isTextChat:* = null;
+      
+      private var textChatUsers:* = {};
       
       public function HUDNameplates()
       {
@@ -194,6 +196,7 @@ package
                this.PartyMenuList.addEventListener(Event.CHANGE,this.onPartyMenuListPreUpdate,false,int.MAX_VALUE);
                this.QuestTrackerProvider = BSUIDataManager.GetDataFromClient("QuestTrackerProvider");
                this.CharacterNameData = BSUIDataManager.GetDataFromClient("CharacterNameData");
+               this.topLevel.addEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
                this.initTimers();
             }
             else
@@ -213,6 +216,12 @@ package
          this.TeamMarkers.removeEventListener(Event.CHANGE,this.onTeamMarkersPostUpdate);
          this.PetMarkers.removeEventListener(Event.CHANGE,this.onPetMarkersPostUpdate);
          this.PartyMenuList.removeEventListener(Event.CHANGE,this.onPartyMenuListPreUpdate);
+         BSUIDataManager.Unsubscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
+         BSUIDataManager.Unsubscribe("PublicTeamsData",this.onPublicTeamsDataUpdate);
+         if(this.topLevel)
+         {
+            this.topLevel.removeEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
+         }
          if(this.configTimer)
          {
             this.configTimer.removeEventListener(TimerEvent.TIMER,this.loadConfig);
@@ -221,6 +230,11 @@ package
          {
             this.hudtools.Shutdown();
          }
+      }
+      
+      public function updateServerPlayers(event:*) : void
+      {
+         this.textChatUsers = event.params;
       }
       
       public function initTimers() : void
@@ -258,6 +272,7 @@ package
             HUDTOOLS_PETS_OPTIONS[HUDTOOLS_MENU_PETS_ICON] = "showIcon";
             HUDTOOLS_PETS_OPTIONS[HUDTOOLS_MENU_PETS_LEVEL] = "showLevel";
             HUDTOOLS_PETS_OPTIONS[HUDTOOLS_MENU_PETS_BACKGROUND] = "showBackground";
+            HUDTOOLS_PETS_OPTIONS[HUDTOOLS_MENU_PETS_HEALTH_BAR] = "showHealthBar";
          }
          if(HUDTOOLS_TEAM_OPTIONS == null)
          {
@@ -486,8 +501,7 @@ package
       {
          if(this.isTextChat == null)
          {
-            this.HUDMenu = getDefinitionByName(TITLE_HUDMENU) as Class;
-            this.isTextChat = this.HUDMenu != null && this.HUDMenu.ServerPlayers != null;
+            this.isTextChat = this.topLevel.TextChat != null;
          }
          return this.isTextChat;
       }
@@ -496,7 +510,7 @@ package
       {
          if(this.IsTextChat)
          {
-            return this.HUDMenu.ServerPlayers;
+            return this.textChatUsers;
          }
          return {};
       }
@@ -718,7 +732,7 @@ package
                      {
                         nameplate.Clan_tf.y = namegroup.Name_tf.y + 20;
                      }
-                     if(cfg.customColors.enabled)
+                     if(useCustomColors)
                      {
                         nameplate.Clan_tf.textColor = cfg.customColors.textChatClanColor;
                      }
@@ -861,7 +875,12 @@ package
       {
          var petNameplates:*;
          var nameplate:*;
+         var namegroup:*;
          var cfg:*;
+         var hideIcon:Boolean;
+         var hideLevel:Boolean;
+         var clone_tf:TextField;
+         var hpPct:Number;
          try
          {
             petNameplates = this.PetNameplates;
@@ -874,22 +893,67 @@ package
             {
                return;
             }
+            hideIcon = !cfg.showIcon;
+            hideLevel = !cfg.showLevel;
             for each(nameplate in petNameplates)
             {
+               namegroup = nameplate.PetNamePlateNameGroup_mc;
+               hpPct = 100 * namegroup.PetHealthBar_mc.HP.Percent;
+               if(namegroup.numChildren == 6)
+               {
+                  cloneTextField(namegroup.Name_tf);
+               }
                if(cfg.showOnlyIfWounded && !nameplate.Wounded_mc.visible)
                {
                   nameplate.visible = false;
                }
-               else if(cfg.showOnlyBelowHP > 0 && nameplate.PetNamePlateNameGroup_mc.PetHealthBar_mc && 100 * nameplate.PetNamePlateNameGroup_mc.PetHealthBar_mc.HP.Percent > cfg.showOnlyBelowHP)
+               else if(cfg.showOnlyBelowHP > 0 && hpPct > cfg.showOnlyBelowHP)
                {
                   nameplate.visible = false;
                }
                else
                {
-                  nameplate.PetNamePlateNameGroup_mc.Name_tf.visible = cfg.showName;
-                  nameplate.PetNamePlateNameGroup_mc.PetIconSmall_mc.visible = cfg.showIcon;
-                  nameplate.PetNamePlateNameGroup_mc.Level_mc.visible = cfg.showLevel;
-                  nameplate.PetNamePlateNameGroup_mc.PTNameplate_mc.PTNameplateBG_mc.visible = cfg.showBackground;
+                  namegroup.PetIconSmall_mc.visible = cfg.showIcon;
+                  namegroup.Level_mc.visible = cfg.showLevel;
+                  namegroup.PTNameplate_mc.PTNameplateBG_mc.visible = cfg.showBackground;
+                  if(cfg.showHealthBarOnlyBelowHP > 0)
+                  {
+                     if(hpPct > cfg.showHealthBarOnlyBelowHP)
+                     {
+                        namegroup.PetHealthBar_mc.HP.visible = false;
+                        namegroup.PetHealthBar_mc.HealthBarFrame_mc.visible = false;
+                     }
+                     else
+                     {
+                        namegroup.PetHealthBar_mc.HP.visible = true;
+                        namegroup.PetHealthBar_mc.HealthBarFrame_mc.visible = true;
+                     }
+                  }
+                  else
+                  {
+                     namegroup.PetHealthBar_mc.HP.visible = cfg.showHealthBar;
+                     namegroup.PetHealthBar_mc.HealthBarFrame_mc.visible = cfg.showHealthBar;
+                  }
+                  clone_tf = namegroup.getChildAt(namegroup.numChildren - 1);
+                  namegroup.Name_tf.visible = false;
+                  clone_tf.visible = cfg.showName;
+                  if(clone_tf.visible)
+                  {
+                     clone_tf.text = namegroup.Name_tf.text;
+                     if(hideIcon && hideLevel)
+                     {
+                        clone_tf.x = namegroup.PetHealthBar_mc.HealthBarFrame_mc.x + namegroup.PetHealthBar_mc.HealthBarFrame_mc.width / 2 - clone_tf.textWidth / 2;
+                     }
+                     else if(hideIcon)
+                     {
+                        clone_tf.x = namegroup.PetIconSmall_mc.x;
+                     }
+                     else
+                     {
+                        clone_tf.x = namegroup.Name_tf.x;
+                     }
+                     clone_tf.textColor = cfg.textColor;
+                  }
                }
             }
          }

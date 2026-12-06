@@ -106,6 +106,9 @@ package
             config.pets.showIcon = true;
             config.pets.showLevel = true;
             config.pets.showBackground = true;
+            config.pets.showHealthBarOnlyBelowHP = 0;
+            config.pets.showHealthBar = true;
+            config.pets.textColor = GlobalFunc.COLOR_TEXT_HEADER;
          }
          else
          {
@@ -116,6 +119,9 @@ package
             config.pets.showIcon = Parser.parseBoolean(config.pets.showIcon,true);
             config.pets.showLevel = Parser.parseBoolean(config.pets.showLevel,true);
             config.pets.showBackground = Parser.parseBoolean(config.pets.showBackground,true);
+            config.pets.showHealthBarOnlyBelowHP = Parser.parsePositiveNumber(config.pets.showHealthBarOnlyBelowHP,0);
+            config.pets.showHealthBar = Parser.parseBoolean(config.pets.showHealthBar,true);
+            config.pets.textColor = uint(Parser.parsePositiveNumber(config.pets.textColor,GlobalFunc.COLOR_TEXT_HEADER));
          }
          _config = config;
          return _config;
