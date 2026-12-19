@@ -23,7 +23,7 @@ package
       
       public static const MOD_NAME:String = "HUDNameplates";
       
-      public static const MOD_VERSION:String = "1.4.0";
+      public static const MOD_VERSION:String = "1.4.1";
       
       public static const FULL_MOD_NAME:String = MOD_NAME + " " + MOD_VERSION;
       
@@ -234,7 +234,21 @@ package
       
       public function updateServerPlayers(event:*) : void
       {
-         this.textChatUsers = event.params;
+         var i:*;
+         try
+         {
+            this.textChatUsers = event.params;
+            for(i in this.textChatUsers)
+            {
+               if(this.textChatUsers[i] == null)
+               {
+                  this.textChatUsers[i] = "";
+               }
+            }
+         }
+         catch(e:*)
+         {
+         }
       }
       
       public function initTimers() : void
@@ -499,9 +513,9 @@ package
       
       public function get IsTextChat() : Boolean
       {
-         if(this.isTextChat == null)
+         if(this.topLevel && this.isTextChat == null)
          {
-            this.isTextChat = this.topLevel.TextChat != null;
+            this.isTextChat = this.topLevel.hasOwnProperty("TextChat");
          }
          return this.isTextChat;
       }
@@ -728,9 +742,13 @@ package
                   }
                   if(isTC)
                   {
-                     if(cfg.hideTitle)
+                     if(cfg.hideTitle || namegroup.Title_tf.text == "" || namegroup.Title_tf.text == " ")
                      {
                         nameplate.Clan_tf.y = namegroup.Name_tf.y + 20;
+                     }
+                     else
+                     {
+                        nameplate.Clan_tf.y = namegroup.Title_tf.y + 20;
                      }
                      if(useCustomColors)
                      {
