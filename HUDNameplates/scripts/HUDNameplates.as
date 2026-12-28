@@ -23,7 +23,7 @@ package
       
       public static const MOD_NAME:String = "HUDNameplates";
       
-      public static const MOD_VERSION:String = "1.4.1";
+      public static const MOD_VERSION:String = "1.4.2";
       
       public static const FULL_MOD_NAME:String = MOD_NAME + " " + MOD_VERSION;
       
@@ -153,9 +153,9 @@ package
       
       private var TeamMembers:* = {};
       
-      private var ClonedNames:Array = [];
+      private var ClonedNames:Dictionary = new Dictionary();
       
-      private var isTextChat:* = null;
+      private var isTextChat:Boolean = false;
       
       private var textChatUsers:* = {};
       
@@ -237,6 +237,7 @@ package
          var i:*;
          try
          {
+            this.isTextChat = true;
             this.textChatUsers = event.params;
             for(i in this.textChatUsers)
             {
@@ -511,24 +512,6 @@ package
          return false;
       }
       
-      public function get IsTextChat() : Boolean
-      {
-         if(this.topLevel && this.isTextChat == null)
-         {
-            this.isTextChat = this.topLevel.hasOwnProperty("TextChat");
-         }
-         return this.isTextChat;
-      }
-      
-      public function get TextChatUsers() : *
-      {
-         if(this.IsTextChat)
-         {
-            return this.textChatUsers;
-         }
-         return {};
-      }
-      
       public function onFriendsListDataUpdate(event:*) : void
       {
          var i:int;
@@ -585,6 +568,7 @@ package
       {
          var isShown:Boolean;
          var i:int;
+         var c:*;
          var cfg:*;
          var marker:*;
          var nameplate:*;
@@ -602,11 +586,12 @@ package
          var log:String;
          var isTeammateHidden:Boolean;
          var isTC:Boolean;
+         var clan_tf:*;
          try
          {
             t1 = getTimer();
             log = "";
-            isTC = this.IsTextChat;
+            isTC = this.isTextChat;
             isInDopExpoRaid = this.IsInDailyOps || this.IsInExpedition || this.IsInRaid;
             teamNameplates = this.TeamNameplates;
             if(!config || !teamNameplates)
@@ -622,20 +607,18 @@ package
             useCustomFormats = Boolean(cfg.customFormats.enabled);
             useCustomTF = useCustomColors || useCustomFormats;
             isShown = false;
-            i = 0;
-            while(i < ClonedNames.length)
+            for(c in ClonedNames)
             {
-               ClonedNames[i].text = "";
-               i++;
+               ClonedNames[c].text = "";
             }
             i = 0;
             for(i in teamNameplates)
             {
                nameplate = teamNameplates[i];
                namegroup = nameplate.NamePlateNameGroup_mc;
-               if(useCustomTF && namegroup.numChildren - int(isTC) == 4)
+               if(useCustomTF && ClonedNames[nameplate] == null)
                {
-                  ClonedNames.push(cloneTextField(namegroup.Name_tf));
+                  ClonedNames[nameplate] = cloneTextField(namegroup.Name_tf);
                }
                markers = this.TeamMarkers.data.Markers.filter(function(m:*):Boolean
                {
@@ -740,24 +723,9 @@ package
                         nameplate.inLOS = false;
                      }
                   }
-                  if(isTC)
-                  {
-                     if(cfg.hideTitle || namegroup.Title_tf.text == "" || namegroup.Title_tf.text == " ")
-                     {
-                        nameplate.Clan_tf.y = namegroup.Name_tf.y + 20;
-                     }
-                     else
-                     {
-                        nameplate.Clan_tf.y = namegroup.Title_tf.y + 20;
-                     }
-                     if(useCustomColors)
-                     {
-                        nameplate.Clan_tf.textColor = cfg.customColors.textChatClanColor;
-                     }
-                  }
                   if(useCustomTF)
                   {
-                     clone_tf = namegroup.getChildAt(namegroup.numChildren - 1);
+                     clone_tf = ClonedNames[nameplate];
                      clone_tf.x = namegroup.Name_tf.x;
                      namegroup.Name_tf.visible = false;
                      if(useCustomFormats)
@@ -781,6 +749,26 @@ package
                   else
                   {
                      namegroup.Name_tf.visible = true;
+                  }
+                  if(isTC && namegroup.numChildren > 4 && this.textChatUsers[playerName] != null)
+                  {
+                     clan_tf = namegroup.getChildAt(namegroup.numChildren - 1);
+                     if(clan_tf == ClonedNames[nameplate])
+                     {
+                        clan_tf = namegroup.getChildAt(namegroup.numChildren - 2);
+                     }
+                     if(cfg.hideTitle || namegroup.Title_tf.text == "" || namegroup.Title_tf.text == " ")
+                     {
+                        clan_tf.y = namegroup.Name_tf.y + 20;
+                     }
+                     else
+                     {
+                        clan_tf.y = namegroup.Title_tf.y + 20;
+                     }
+                     if(useCustomColors)
+                     {
+                        clan_tf.textColor = cfg.customColors.textChatClanColor;
+                     }
                   }
                }
                else
@@ -815,7 +803,7 @@ package
             {
                format = format.replace(STRING_PLAYER_NAME,formats["hostile"]);
             }
-            if(this.TextChatUsers[playerName] != null && formats["textChat"] != null)
+            if(this.textChatUsers[playerName] != null && formats["textChat"] != null)
             {
                format = format.replace(STRING_PLAYER_NAME,formats["textChat"]);
             }
@@ -863,7 +851,7 @@ package
             {
                return cfg.friendColor;
             }
-            if(cfg.useTextChatColor && this.TextChatUsers[playerName] != null)
+            if(cfg.useTextChatColor && this.textChatUsers[playerName] != null)
             {
                return cfg.textChatColor;
             }
